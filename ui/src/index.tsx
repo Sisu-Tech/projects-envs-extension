@@ -276,7 +276,12 @@ const ApplicationTable = () => {
 
                 const sortedGenericNames = Object.keys(groupedApps).sort((a, b) => a.localeCompare(b));
                 const sortedProjects = Array.from(projectSet).sort();
-                const sortedNamespaces = Array.from(namespaceSet).sort();
+                // Alphabetical, but always put "default" first
+                const sortedNamespaces = Array.from(namespaceSet).sort((a, b) => {
+                    if (a === 'default') return -1;
+                    if (b === 'default') return 1;
+                    return a.localeCompare(b);
+                });
 
                 setSortedGenericNames(sortedGenericNames);
                 setApplications(groupedApps);
