@@ -219,6 +219,19 @@ const getCellStyle = (version?: string, projectImages?: { [project: string]: App
     };
 };
 
+const NAMESPACE_QUERY_PARAM = 'namespace';
+
+const getNamespaceFromUrl = (): string | null =>
+    new URLSearchParams(window.location.search).get(NAMESPACE_QUERY_PARAM);
+
+// Keep the selected namespace in the URL so a team's view can be bookmarked.
+// replaceState avoids adding a browser history entry for every dropdown change.
+const setNamespaceInUrl = (namespace: string): void => {
+    const url = new URL(window.location.href);
+    url.searchParams.set(NAMESPACE_QUERY_PARAM, namespace);
+    window.history.replaceState(window.history.state, '', url.toString());
+};
+
 const formatProjectName = (name: string): string => {
     return name
         .split('-')
@@ -288,8 +301,11 @@ const ApplicationTable = () => {
                 setProjects(sortedProjects);
                 setNamespaces(sortedNamespaces);
 
-                // Set default namespace if available
-                if (sortedNamespaces.length > 0) {
+                // Use the namespace from the URL if it exists, otherwise fall back to the first one ("default")
+                const namespaceFromUrl = getNamespaceFromUrl();
+                if (namespaceFromUrl && sortedNamespaces.includes(namespaceFromUrl)) {
+                    setSelectedNamespace(namespaceFromUrl);
+                } else if (sortedNamespaces.length > 0) {
                     setSelectedNamespace(sortedNamespaces[0]);
                 }
             } else {
@@ -301,6 +317,7 @@ const ApplicationTable = () => {
 
     const handleNamespaceChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
         setSelectedNamespace(event.target.value);
+        setNamespaceInUrl(event.target.value);
     };
 
     const getFilteredGenericNames = (): string[] => {
@@ -396,10 +413,8 @@ const ApplicationTable = () => {
                                     }
 
                                     const version = projectService.imageTag;
-                                    const isDev = projectService.environment === 'dev';
-                                    const url = `https://argocd.sisutech.${isDev ? 'dev' : 'ee'}/applications/argocd/${
-                                        projectService.name
-                                    }`;
+                                    // Apps are loaded from this Argo CD instance's API, so link to the same host
+                                    const url = `${window.location.origin}/applications/argocd/${projectService.name}`;
 
                                     return (
                                         <div
